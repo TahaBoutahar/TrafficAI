@@ -1,0 +1,154 @@
+# Adaptive Traffic Vision
+
+A hardware-independent traffic video analytics pipeline. It detects and tracks
+vehicles, estimates road-plane speed, classifies vehicle state, counts line
+crossings, flags reviewable traffic violations, and exports inspectable results.
+
+## Hardware adaptation
+
+No specific camera, GPU, or computer is required. At startup the application:
+
+- uses NVIDIA CUDA when available;
+- uses Apple Metal (MPS) on supported Macs;
+- otherwise runs on the CPU with a smaller input and frame stride;
+- allows every automatic choice to be overridden in `config/default.yaml`.
+
+The built-in profiles are:
+
+| Profile | Default model | Input | Frame stride | Intended use |
+|---|---:|---:|---:|---|
+| `low` | YOLOv8n | 480 | 2 | CPU / low-power edge device |
+| `balanced` | YOLOv8n | 640 | 1 | accelerated laptop or GPU |
+| `quality` | YOLOv8s | 960 | 1 | stronger GPU / offline analysis |
+
+These are policies, not hardware requirements. A deployment can override the
+model, image size, device, and stride independently.
+
+## Setup
+
+Python 3.10 or newer is supported.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -e .
+```
+
+Inspect what the current computer will use:
+
+```bash
+python main.py --inspect-hardware
+```
+
+Analyze a video:
+
+```bash
+python main.py vision/Clips/example.mp4
+python main.py video.mp4 --profile quality --output my_results
+```
+
+Analyze a local or network camera:
+
+```bash
+python main.py 0 --duration 60
+python main.py 'rtsp://user:password@camera-address/stream' --duration 300
+```
+
+The output directory contains:
+
+- `*_annotated.mp4`: boxes, state, speed, trails, ROI, and counting lines;
+- `*_vehicles.csv`: one lifecycle summary per tracking ID;
+- `*_detections.csv`: auditable frame-level detections;
+- `*_crossings.csv`: line-crossing events and direction;
+- `*_tickets.csv`: speeding, illegal-parking, and wrong-way candidates;
+- `*_ticket_evidence/`: one evidence frame per candidate;
+- `*_paths.png`: accumulated trajectories;
+- `*_report.json`: run, hardware, and aggregate statistics.
+
+## Calibration
+
+Speed is only defensible after calibrating the camera. Put at least four visible
+road points in `calibration.image_points` and their matching ground-plane
+coordinates in metres in `calibration.world_points`. The application computes a
+perspective transform and measures motion on that metric plane.
+
+If those points are absent, `pixels_per_meter` is used as a rough fallback and
+the report explicitly sets `metric_calibration` to `false`.
+
+Use the bottom centre of a vehicle's bounding box as the road-contact point.
+Calibration must be repeated when a camera is moved, but it is independent of
+the camera brand and the computer running the model.
+
+## Regions and counting
+
+Edit `config/default.yaml` to add an optional road polygon and counting lines:
+
+```yaml
+analytics:
+  roi: [[100, 700], [1100, 700], [800, 300], [300, 300]]
+  counting_lines:
+    - name: entrance
+      points: [[150, 600], [1000, 600]]
+```
+
+## Dashboard
+
+```bash
+pip install -e '.[dashboard]'
+streamlit run dashboard.py
+```
+
+The dashboard supports video upload plus live webcam, USB-camera, RTSP, and HTTP
+streams. It provides a real-time annotated preview, automatic hardware
+selection, processing profiles, result tables, charts, recorded video, and
+report download. Precise calibration and zones remain in YAML so deployments
+are reproducible. Network-camera credentials are used to open the stream but
+are removed from generated reports.
+
+The **Dataset video** source lists held-out MP4 clips from
+`datasets/test_videos`; these are for evaluation only and are not used for
+training. Optional Ollama feedback sends only aggregate measured results to the
+local `http://127.0.0.1:11434/api/chat` endpoint. The LLM explains the results
+but never replaces geometric speed measurement. If Ollama is unavailable, the
+dashboard automatically shows deterministic feedback.
+
+## Traffic ticket candidates
+
+The `tickets` section in `config/default.yaml` supports three camera-independent
+rules: calibrated speeding, dwell inside a no-parking polygon, and crossing a
+configured line in the forbidden direction. Results are always marked
+`review_required`; the application does not issue legal fines automatically.
+
+Calibrated speeding candidates require both `speed_limit_kmh` and metric camera
+calibration. Without metric calibration, the optional fallback can only create
+`possible_speeding` records with status `calibration_required`; these are useful
+for tuning and review but cannot support enforcement. Parking zones and line
+direction are defined per camera because their geometry changes when a camera
+moves.
+
+License-plate localization is optional and separate from violation detection.
+For a Moroccan deployment, a relevant starting dataset is the CC BY 4.0
+[Moroccan License Plate dataset](https://universe.roboflow.com/opticoversight-alpr/moroccan-license-plate/dataset/1),
+with 3,740 generated images and YOLOv8 export. Audit its raw images and collect
+samples from the actual camera before training; plate OCR requires an additional
+character-recognition stage.
+
+## Vehicle states
+
+State uses a rolling median speed rather than a track's lifetime maximum:
+
+- `unknown`: insufficient warm-up history;
+- `moving`: current smoothed speed is above the moving threshold;
+- `stopped`: slow or stationary, but not stationary long enough;
+- `parked`: below the parked threshold for the configured dwell time.
+
+## Validation
+
+```bash
+pip install -e '.[test]'
+pytest
+```
+
+For a formal evaluation, annotate a representative short clip and compare
+vehicle counts, class labels, ID switches, and measured speeds against ground
+truth. Model performance and camera calibration are separate sources of error.

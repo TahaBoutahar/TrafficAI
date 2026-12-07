@@ -1,0 +1,8 @@
+{
+  "device": "mps",
+  "best_weights": "/Users/apah/Desktop/PFA SHIT/models/traffic_yolov8n.pt",
+  "map50": 0.31035637787150183,
+  "map50_95": 0.19739657239818867,
+  "precision": 0.6643202188810888,
+  "recall": 0.2994130771359975
+}

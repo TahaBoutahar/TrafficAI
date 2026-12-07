@@ -1,0 +1,60 @@
+hardware:
+  # auto supports NVIDIA CUDA, Apple MPS, and ordinary CPUs.
+  device: auto
+  profile: auto       # auto, low, balanced, quality
+  model: models/traffic_yolov8n.pt
+  image_size: auto
+  half_precision: auto
+  frame_stride: auto
+
+detection:
+  confidence: 0.25
+  iou: 0.70
+  tracker: bytetrack.yaml
+  # Custom model order: car, bus, truck, van.
+  vehicle_classes: [0, 1, 2, 3]
+
+calibration:
+  # Recommended: four or more road points paired with coordinates in metres.
+  image_points: []    # e.g. [[100,700], [900,700], [700,400], [300,400]]
+  world_points: []    # e.g. [[0,0], [8,0], [8,30], [0,30]]
+  # Only used when the point calibration above is absent.
+  pixels_per_meter: 100.0
+
+state:
+  warmup_seconds: 1.5
+  speed_window_seconds: 1.0
+  stationary_seconds: 3.0
+  moving_threshold_kmh: 5.0
+  parked_threshold_kmh: 1.5
+  lost_track_seconds: 2.0
+  trail_length: 60
+
+analytics:
+  roi: []             # polygon of road/parking area: [[x,y], ...]
+  counting_lines: []  # [{name: entrance, points: [[x1,y1], [x2,y2]]}]
+
+tickets:
+  # All outputs are candidates requiring human review, never automatic fines.
+  enabled: true
+  # Speed tickets remain disabled until a camera has metric calibration.
+  speed_limit_kmh: null
+  speed_tolerance_kmh: 5.0
+  speed_min_duration_seconds: 0.5
+  # Creates a possible_speeding candidate, never an enforceable ticket.
+  allow_uncalibrated_speed_review: true
+  parking_grace_seconds: 20.0
+  review_all_parked: false
+  no_parking_zones: []
+  # A crossing in the opposite direction creates a wrong-way candidate.
+  # The named line must also exist in analytics.counting_lines.
+  violation_lines: []
+  # - name: exit
+  #   allowed_direction: A_to_B
+  #   type: wrong_way
+
+output:
+  directory: outputs
+  save_video: true
+  save_frame_detections: true
+  draw_labels: true
