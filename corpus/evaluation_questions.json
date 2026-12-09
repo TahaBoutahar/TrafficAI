@@ -1,0 +1,22 @@
+[
+  {"question":"What fields are in PeMS five-minute data?","source":"pems-fields"},
+  {"question":"What unit is PeMS average speed reported in?","source":"pems-fields"},
+  {"question":"How does PeMS distinguish imputed and observed values?","source":"pems-quality"},
+  {"question":"What is the percentage observed in PeMS?","source":"pems-quality"},
+  {"question":"Can lane occupancy describe congestion duration?","source":"fhwa-monitor"},
+  {"question":"What kinds of data does traffic monitoring collect?","source":"fhwa-monitor"},
+  {"question":"How is roadway occupancy in time defined?","source":"fhwa-occupancy"},
+  {"question":"What is roadway occupancy used as a surrogate for?","source":"fhwa-occupancy"},
+  {"question":"What is travel time reliability?","source":"fhwa-reliability"},
+  {"question":"Can consistent congestion have predictable travel time?","source":"fhwa-reliability"},
+  {"question":"Which congestion performance measures include throughput?","source":"fhwa-measures"},
+  {"question":"Can congestion be measured below an operating threshold?","source":"fhwa-measures"},
+  {"question":"What is the buffer time index?","source":"fhwa-buffer"},
+  {"question":"What does the planning time index compare?","source":"fhwa-pti"},
+  {"question":"How are speed and delay related to traffic operations?","source":"fhwa-speed"},
+  {"question":"How many METR-LA sensors are documented?","source":"dcrnn-data"},
+  {"question":"Why did this specific jam happen?","abstain":true},
+  {"question":"Will an accident happen here tomorrow?","abstain":true},
+  {"question":"What is the driver's name?","abstain":true},
+  {"question":"What is the camera password?","abstain":true}
+]

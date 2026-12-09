@@ -1,5 +1,44 @@
 # Adaptive Traffic Vision
 
+## Sensor forecasting core
+
+The project now includes a separate METR-LA forecasting path for the required
+15, 30, and 60 minute traffic-speed horizons. The CCTV tools described below
+remain an extension; their approximate vehicle speeds are not substituted for
+the historical sensor dataset.
+
+Download `METR-LA.csv` from the [Zenodo traffic-speed distribution](https://zenodo.org/records/5146275/files/METR-LA.csv)
+to `datasets/raw/METR-LA.csv`. The raw file is ignored by Git. The original
+[DCRNN repository](https://github.com/liyaguang/DCRNN) describes the 207-sensor,
+five-minute METR-LA dataset. The source distribution's reuse terms should be
+verified before redistributing its data.
+
+Run a reproducible evaluation:
+
+```bash
+python scripts/evaluate_forecast.py --sensor 773869
+streamlit run forecast_dashboard.py
+```
+
+The evaluator uses chronological 70/10/20 percent train/validation/test
+periods, a persistence baseline, and a ridge regression on past readings and
+calendar features. It reports test MAE and RMSE at each horizon. Zeros and
+missing sensor values are causally filled from previous readings; model
+normalization uses the training period only. Congestion is a sustained
+low-speed episode. Its prediction threshold is selected on validation data,
+then episode precision, recall, and F1 are measured on the held-out test period.
+The dashboard also forecasts all three horizons from the final available
+reading; METR-LA ends in 2012, so this is a historical demonstration rather
+than a live forecast. The source speed unit is mph. Exported predictions and evaluation metadata go
+to `outputs/forecast/`.
+
+The documentary search indexes ten short, source-linked notes in
+`corpus/traffic_sources.json`. It returns linked source passages or abstains
+when support is weak or a question asks for a jam cause or accident prediction.
+Run `python scripts/evaluate_rag.py` for 20 fixed retrieval/abstention questions.
+This is a transparent retrieval baseline; citation correctness still needs
+manual review, and a generative RAG model is not trained.
+
 A hardware-independent traffic video analytics pipeline. It detects and tracks
 vehicles, estimates road-plane speed, classifies vehicle state, counts line
 crossings, flags reviewable traffic violations, and exports inspectable results.
