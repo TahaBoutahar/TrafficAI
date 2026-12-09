@@ -23,6 +23,7 @@ def test_training_does_not_see_test_targets():
     assert set(initial.metrics["horizon"]) == {"15min", "30min", "60min"}
     assert initial.split["test_start"] == initial.split["validation_end"]
     assert set(predict_latest(data, initial)) == {"15min", "30min", "60min"}
+    assert "weekday_peak_07_10_16_19" in initial.diagnostics["periods"]
 
 
 def test_missing_readings_and_irregular_time_are_reported():

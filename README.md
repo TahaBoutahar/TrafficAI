@@ -2,6 +2,34 @@
 
 ## Sensor forecasting core
 
+### Eclipse SUMO training and presentation lab
+
+Eclipse SUMO is the project simulator. Install SUMO so `sumo`, `netconvert`,
+and optionally `sumo-gui` are on `PATH`. The local Streamlit app contains a
+**SUMO traffic lab** page with controls for normal demand, rush demand, and
+timing. It runs a two-lane to one-lane road scenario and shows five-minute
+edge speed, flow, and occupancy as the simulated clock advances.
+
+```bash
+streamlit run forecast_dashboard.py
+python -m scripts.run_sumo_demo
+sumo-gui -c outputs/sumo_demo/demo.sumocfg
+```
+
+The 12-hour default run exports `outputs/sumo_demo/sensor_speeds.csv` for
+forecast training and `outputs/sumo_demo/edge_measures.csv` for presentation
+charts. `outputs/sumo_demo/scenario.json` records the run settings. The SUMO
+page can fit and evaluate the existing forecaster on its generated speeds;
+the same CSV can be selected in the main forecast dashboard. The dashboard
+uses the recorded SUMO output; `sumo-gui` replays the exact route and network.
+SUMO measures are synthetic and are reported separately from held-out
+METR-LA results. The current forecaster uses speed history; the flow and
+occupancy exports are available for a later multi-input model.
+
+The SUMO network is an illustrative road, not a calibrated map of Los Angeles.
+It supports scenario testing and presentation, but its scores cannot validate
+real-world forecast accuracy or traffic-light policies.
+
 The project now includes a separate METR-LA forecasting path for the required
 15, 30, and 60 minute traffic-speed horizons. The CCTV tools described below
 remain an extension; their approximate vehicle speeds are not substituted for
@@ -17,6 +45,7 @@ Run a reproducible evaluation:
 
 ```bash
 python scripts/evaluate_forecast.py --sensor 773869
+python scripts/evaluate_network.py --sensors 10
 streamlit run forecast_dashboard.py
 ```
 
@@ -31,6 +60,11 @@ The dashboard also forecasts all three horizons from the final available
 reading; METR-LA ends in 2012, so this is a historical demonstration rather
 than a live forecast. The source speed unit is mph. Exported predictions and evaluation metadata go
 to `outputs/forecast/`.
+The network evaluation compares the first ten sensors individually on the same
+split. Sixty-minute errors are also separated into weekday peak, other weekday,
+and weekend periods. Five high-error test windows are listed as atypical
+examples, without attributing a cause. Holiday-specific analysis requires
+external holiday labels and is explicitly unavailable in this dataset alone.
 
 The documentary search indexes ten short, source-linked notes in
 `corpus/traffic_sources.json`. It returns linked source passages or abstains

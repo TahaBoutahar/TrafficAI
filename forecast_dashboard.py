@@ -35,6 +35,7 @@ except (ValueError, OSError, ImportError) as error:
     st.stop()
 
 with st.sidebar:
+    st.page_link("pages/1_SUMO_Lab.py", label="SUMO traffic lab", icon="🚦")
     st.header("Forecast setup")
     sensor = st.selectbox("Sensor", list(data.columns))
     threshold = st.number_input("Congestion threshold (mph)", 5.0, 70.0, 35.0, 1.0)
@@ -95,6 +96,12 @@ if result is not None:
     view = result.predictions[[f"actual_{horizon}", f"baseline_{horizon}",
                                f"model_{horizon}"]].loc[result.split["test_start"]:].head(7 * 24 * 12)
     st.line_chart(view, height=340)
+    with st.expander("Where the 60-minute model struggles"):
+        period_rows = [{"period": name, **scores} for name, scores in result.diagnostics["periods"].items()]
+        st.dataframe(pd.DataFrame(period_rows), width="stretch", hide_index=True)
+        st.caption("Five high-error one-hour windows on the held-out test period; these are not labeled incidents.")
+        st.dataframe(pd.DataFrame(result.diagnostics["five_high_error_windows"]), width="stretch", hide_index=True)
+        st.caption(result.diagnostics["holiday_analysis"])
     st.download_button("Download forecast CSV", result.predictions.to_csv().encode(),
                        f"forecast_{result.sensor}.csv", "text/csv")
 

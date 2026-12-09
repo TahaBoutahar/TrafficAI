@@ -113,6 +113,7 @@ class ForecastResult:
     episodes: dict
     split: dict
     model: dict
+    diagnostics: dict
 
 
 def predict_latest(frame: pd.DataFrame, result: ForecastResult) -> dict[str, float]:
@@ -205,13 +206,41 @@ def evaluate_sensor(frame: pd.DataFrame, sensor: str, *, threshold_mph: float = 
                 **episode_scores}
     predictions["observed_congestion_15min"] = observed_ep
     predictions["predicted_congestion_15min"] = predicted_ep
+    # All diagnostics use the same held-out timestamps as the horizon metrics.
+    test_start = frame.index[val_end]
+    horizon = "60min"
+    actual_60 = predictions[f"actual_{horizon}"].to_numpy(dtype=float)
+    forecast_60 = predictions[f"model_{horizon}"].to_numpy(dtype=float)
+    valid_60 = (positions >= val_end) & (positions + 12 < n) & np.isfinite(actual_60) & (actual_60 > 0)
+    hour = frame.index.hour.to_numpy()
+    weekday = frame.index.day_of_week.to_numpy() < 5
+    segments = {
+        "weekday_peak_07_10_16_19": valid_60 & weekday & (((hour >= 7) & (hour < 10)) | ((hour >= 16) & (hour < 19))),
+        "other_weekday": valid_60 & weekday & ~(((hour >= 7) & (hour < 10)) | ((hour >= 16) & (hour < 19))),
+        "weekend": valid_60 & ~weekday,
+    }
+    periods = {name: _scores(actual_60[mask], forecast_60[mask]) for name, mask in segments.items()}
+    errors = np.where(valid_60, np.abs(actual_60 - forecast_60), np.nan)
+    # Choose non-overlapping one-hour windows with the largest average errors.
+    window_rows = []
+    for start in range(val_end, n - 12, 12):
+        chunk = errors[start:start + 12]
+        finite = chunk[np.isfinite(chunk)]
+        if len(finite) >= 6:
+            window_rows.append((float(finite.mean()), start))
+    atypical = []
+    for mean_error, start in sorted(window_rows, reverse=True)[:5]:
+        atypical.append({"start": str(frame.index[start]), "end": str(frame.index[start + 11]),
+                         "mae_mph": round(mean_error, 3), "interpretation": "high forecast error; cause unknown"})
+    diagnostics = {"horizon": horizon, "periods": periods, "five_high_error_windows": atypical,
+                   "holiday_analysis": "Unavailable: METR-LA contains no holiday or incident labels."}
     return ForecastResult(sensor, predictions, pd.DataFrame(metric_rows),
                           quality_report(frame).loc[sensor].to_dict(), episodes,
                           {"train_end_index": train_end, "train_end": str(frame.index[train_end]),
                            "validation_end": str(frame.index[val_end]),
-                           "test_start": str(frame.index[val_end])},
+                           "test_start": str(test_start)},
                           {"features": feature_names, "center": center.tolist(),
-                           "scale": scale.tolist(), "weights": weights})
+                           "scale": scale.tolist(), "weights": weights}, diagnostics)
 
 
 def export_result(result: ForecastResult, directory: str | Path) -> None:
@@ -221,5 +250,5 @@ def export_result(result: ForecastResult, directory: str | Path) -> None:
     result.metrics.to_csv(destination / "metrics.csv", index=False)
     (destination / "evaluation.json").write_text(json.dumps({
         "sensor": result.sensor, "quality": result.quality, "episodes": result.episodes,
-        "split": result.split, "model": result.model,
+        "split": result.split, "model": result.model, "diagnostics": result.diagnostics,
     }, indent=2), encoding="utf-8")
