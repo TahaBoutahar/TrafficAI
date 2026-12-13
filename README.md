@@ -1,5 +1,8 @@
 # Adaptive Traffic Vision
 
+For model training, the native SUMO demonstration and the recorded comparison,
+see [Training and presentation guide](TRAINING.md).
+
 ## Sensor forecasting core
 
 ### Eclipse SUMO training and presentation lab

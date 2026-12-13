@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TrafficAI · SUMO replay</title>
+<style>
+body{margin:4vh auto;padding:0 4vw;max-width:1120px;background:#0a1420;color:#eff6ff;font:16px system-ui}
+h1{font-size:clamp(24px,4vw,42px);margin:10px 0}p,small{color:#adc1d3}small{letter-spacing:2px}main{display:grid;grid-template-columns:1fr 1fr;gap:3vw}canvas{width:100%;border-radius:14px}h2{font-size:1.2rem}output{font-variant-numeric:tabular-nums;color:#80ead2}footer{display:flex;align-items:center;gap:16px;margin:24px 0}button,select{font:inherit;padding:9px 15px;border:0;border-radius:8px;background:#b6f3dc;color:#123}input{flex:1;min-width:40px;accent-color:#80ead2}
+</style>
+<small>TRAFFICAI &nbsp; / &nbsp; ECLIPSE SUMO &nbsp; / &nbsp; SEED 1001</small>
+<h1>One junction, two signal policies</h1>
+<p>Recorded vehicle positions · Orange cars are stopped. Green lights mark the open direction. Demand shifts at 15 minutes.</p>
+<main><section><h2>Fixed timing</h2><canvas width="720" height="580"></canvas><output></output></section>
+<section><h2>Trained DQN</h2><canvas width="720" height="580"></canvas><output></output></section></main>
+<footer><button id="toggle">Pause</button><input type="range" min="0" max="1799" value="0" aria-label="Simulation second" id="seek"><b id="clock"></b><select id="rate" aria-label="Playback speed"><option>1</option><option>4</option><option selected>12</option><option>30</option></select> ×</footer>
+<p>Queue time counts stopped and pending vehicles each second. Totals update after each signal decision. This replay shows the central 240 metres of a simulated intersection.</p>
+<script>
+const data=/*TRACE*/;
+let t=0,play=true,last=performance.now();
+toggle.onclick=()=>{if(t>=1799)t=0;play=!play;toggle.textContent=play?'Pause':'Play'};
+seek.oninput=()=>t=+seek.value;
+function draw(now){
+if(play)t=Math.min(1799,t+(now-last)*rate.value/1000);last=now;
+if(t===1799){play=false;toggle.textContent='Replay'}
+let s=Math.floor(t);seek.value=s;clock.textContent=[Math.floor(s/60),s%60].map(x=>String(x).padStart(2,'0')).join(':');
+document.querySelectorAll('canvas').forEach((canvas,i)=>{
+let [pos,actions]=data[i],g=canvas.getContext('2d'),k=Math.floor(s/14),a=actions[k][0],prev=k?actions[k-1][0]:0;
+g.fillStyle='#162d36';g.fillRect(0,0,720,580);g.save();g.translate(360,290);g.scale(3,3);
+for(let j=0;j<4;j++){g.rotate(Math.PI/2);g.fillStyle='#44515e';g.fillRect(-4,0,8,130);g.fillStyle='#b4c0cd';for(let h=10;h<130;h+=7)g.fillRect(-.14,h,.28,3)}
+for(let j=0;j<4;j++){let changing=prev!==a&&s%14<4;g.fillStyle=changing?(j%2===prev&&s%14<3?'#ffb649':'#ff6262'):j%2===a?'#4af2ab':'#ff6262';g.beginPath();g.arc(-6,8,1.6,0,7);g.fill();g.rotate(Math.PI/2)}
+for(let [x,y,v] of pos[s]){let vertical=Math.abs(x-400)<Math.abs(y-400);g.fillStyle=v<.1?'#ffac56':'#d9eeff';g.fillRect(x-400-(vertical?1:2.4),400-y-(vertical?2.4:1),vertical?2:4.8,vertical?4.8:2)}
+g.restore();let total=actions.slice(0,s===1799?actions.length:Math.floor((s+1)/14)).reduce((z,r)=>z+r[1],0);
+document.querySelectorAll('output')[i].textContent=total.toLocaleString()+' vehicle-seconds queued';
+});requestAnimationFrame(draw)}requestAnimationFrame(draw)
+</script></html>
