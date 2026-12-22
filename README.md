@@ -1,5 +1,7 @@
 # TrafficAI
 
+By **Mohamed Taha Boutahar** and **Salma Riad**
+
 TrafficAI is a traffic simulation and forecasting dashboard for **Bologna, Cologne and Ingolstadt**. Explore 30 minutes of simulated traffic, inspect individual junctions and compare speed forecasts with and without a reinforcement learning analyst.
 
 The dashboard plays recorded Eclipse SUMO simulations with precomputed predictions. Once the dashboard dependencies are installed, the three city replays run offline on a CPU.
