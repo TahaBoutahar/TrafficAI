@@ -189,27 +189,6 @@ local `http://127.0.0.1:11434/api/chat` endpoint. The LLM explains the results
 but never replaces geometric speed measurement. If Ollama is unavailable, the
 dashboard automatically shows deterministic feedback.
 
-## Traffic ticket candidates
-
-The `tickets` section in `config/default.yaml` supports three camera-independent
-rules: calibrated speeding, dwell inside a no-parking polygon, and crossing a
-configured line in the forbidden direction. Results are always marked
-`review_required`; the application does not issue legal fines automatically.
-
-Calibrated speeding candidates require both `speed_limit_kmh` and metric camera
-calibration. Without metric calibration, the optional fallback can only create
-`possible_speeding` records with status `calibration_required`; these are useful
-for tuning and review but cannot support enforcement. Parking zones and line
-direction are defined per camera because their geometry changes when a camera
-moves.
-
-License-plate localization is optional and separate from violation detection.
-For a Moroccan deployment, a relevant starting dataset is the CC BY 4.0
-[Moroccan License Plate dataset](https://universe.roboflow.com/opticoversight-alpr/moroccan-license-plate/dataset/1),
-with 3,740 generated images and YOLOv8 export. Audit its raw images and collect
-samples from the actual camera before training; plate OCR requires an additional
-character-recognition stage.
-
 ## Vehicle states
 
 State uses a rolling median speed rather than a track's lifetime maximum:
