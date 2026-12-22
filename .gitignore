@@ -23,8 +23,14 @@ vision/yolov8*.pt
 vision/tracked*.mp4
 output/
 tmp/
-add_traffic_project_only.py
-build_tailored_resumes.py
-create_french_cv.py
-replace_project_in_original_cv.py
-Compte_rendu_notebook_Mohamed_Taha_Boutahar.md
+
+# Local archives, credentials and personal workspace files
+/*.zip
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+/*_cv.py
+/*_resumes.py
+/add_traffic_project_only.py
+/Compte_rendu_notebook_*.md

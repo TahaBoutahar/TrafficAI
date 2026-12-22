@@ -1,0 +1,92 @@
+<div id="traffic-home">
+  <nav><div class="brand"><svg width="34" height="34" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#087b66"/><path d="M7 26Q17 23 14 8M21 28Q18 14 29 10" stroke="white" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>TrafficAI</div>
+  <div class="links"><button id="overview" class="active">Road conditions</button><button id="violations">Violations</button><button id="results">Run results</button><button id="accuracy">Forecast accuracy</button><a id="review" href="./Reviews" target="_self">Ticket review</a></div>
+  <select id="unit" aria-label="Speed unit"><option>km/h</option><option>mph</option></select></nav>
+  <div id="road">
+    <div class="heading"><div><div class="title">City traffic</div><div id="summary"></div></div><div class="badge" id="source">SUMO · Loading city…</div></div>
+    <div id="violationstrip"></div>
+    <div id="incidentbar"><span id="incident"></span><select id="jump" aria-label="Jump to incident"></select></div>
+    <div class="layout">
+      <section class="mapcard">
+        <div class="scene">
+          <canvas id="junction" aria-label="SUMO city traffic"></canvas>
+          <div class="maplabel"><span class="dot"></span><span id="signal"></span></div>
+          <div class="legend"><i></i>Moving<i></i>Stopped</div>
+          <div class="compass">↑ N</div>
+        </div>
+        <div class="controls"><button id="play" aria-label="Pause"></button><span id="elapsed"></span><input id="position" type="range" min="0" max="1800" step="1" value="0" aria-label="Replay position in seconds"><span>30:00</span><select id="rate" aria-label="Playback speed"><option>1×</option><option selected>10×</option><option>4×</option><option>30×</option><option>60×</option><option>120×</option><option>300×</option></select></div>
+        <div class="stats"><div><strong id="traffic"></strong>Vehicles in city</div><div><strong id="waiting"></strong>Stopped in city</div><div><strong id="flow"></strong>Possible blockages</div></div>
+      </section>
+      <section class="forecast">
+        <div class="subtitle"><select id="location" aria-label="Intersection"></select></div>
+        <div class="muted">Average across incoming roads at this junction.</div>
+        <div class="readout"><b id="current"></b><span id="delta"></span></div>
+        <div class="muted">Average speed over the last 5 minutes</div>
+        <div id="warning"></div><div id="graph"></div>
+        <div class="key"><span>Measured</span><span>Predicted</span></div>
+        <div class="stats" id="future"></div>
+        <div class="note" id="insight"></div>
+        <button id="gainSummary"></button>
+      </section>
+    </div>
+    <div class="help"></div>
+    <section class="report" id="cityTests">
+      <div class="subtitle">How much does the new DRL analyst help?</div>
+      <div class="muted" id="cityUnits"></div>
+      <div id="citySummary"></div>
+      <div class="muted" id="fixedSummary"></div>
+      <details><summary>Violation detector scores · Original two test runs</summary><div id="mlSummary"></div></details>
+      <details id="extended"><summary>Earlier experiment · Longer training with the two-action analyst</summary>
+        <div class="heading"><div class="subtitle">Did longer DRL training help?</div>
+          <select id="extendedSplit" aria-label="DRL evaluation runs">
+            <option value="fresh">6 new runs per city</option>
+            <option value="original">2 original test runs per city</option>
+          </select>
+        </div>
+        <div class="muted">We kept each DL predictor fixed and trained its analyst for 120 more rounds. The second Cologne experiment used 12 training runs instead of 4 and 4 validation runs instead of 1. This earlier comparison uses different test runs.</div>
+        <div id="extendedTable"></div>
+        <div class="note" id="extendedNote"></div>
+        <details><summary>Compare forecast horizons and simple smoothing</summary><div id="extendedHorizon"></div>
+          <p>Each analyst uses the checkpoint with the lowest validation error during extra training. A win means lower average error on one simulation. The runs share city routes and vary traffic demand and driver behavior.</p>
+        </details>
+      </details>
+    </section>
+  </div>
+  <div id="checks">
+    <div class="heading"><div class="title">Run results</div><div id="settings"></div></div>
+    <section class="report">
+      <div class="subtitle">What happened in these 30 minutes?</div>
+      <div class="stats" id="stats"></div>
+      <div class="note" id="conclusion"></div>
+      <div id="tests"></div>
+      <div class="subtitle" id="violation-title">Traffic violations</div>
+      <div class="muted">Held-out tests for this city. Scores cover two-second intervals with simulated sensor noise, before review checks and grouping. Speed tests cover same-lane samples near or above the limit. Signal tests cover identifiable crossings. F1 balances precision and recall.</div>
+      <div id="mlperformance"></div>
+      <div class="subtitle" id="caseSource"></div>
+      <select id="caseFilter" aria-label="Filter violations"><option value="all">All flags</option><option value="red_light">Red-light crossings</option><option value="speeding">Speeding</option><option value="multiple">Vehicles with both types</option></select>
+      <div class="muted" id="rule"></div>
+      <div class="pager"><button id="prev">← Previous</button><span id="page"></span><button id="nextPage">Next →</button></div>
+      <div id="cases"></div>
+
+    </section>
+  </div>
+  <div id="quality">
+    <div class="heading"><div class="title">Does DRL improve speed forecasts?</div>
+    </div>
+    <section class="report">
+      <div id="verdict" class="subtitle"></div>
+      <div class="muted" id="benchmarkInfo"></div>
+      <div class="stats" id="forecastStats"></div>
+      <div id="comparison"></div>
+      <div class="note" id="context"></div>
+      <details><summary>Compare the six test runs</summary><div id="runBreakdown"></div></details>
+      <details><summary>How did the models learn?</summary>
+        <p>Each city has its own analyst. It learned on eight three-hour SUMO runs. Two additional runs selected its checkpoint and the best fixed strategy. Six fresh runs measured performance. The map plays a separate simulation. These tests share road networks and vary demand and driver behavior.</p>
+        <p>Every five minutes the analyst sees the measured speed, traffic density, queues, signal phase where available, three nearby junctions and errors from forecasts whose outcomes are now known. It picks a strategy separately for each time horizon.</p>
+        <p>Direct keeps the original DL forecast. Light and strong smoothing average incoming speeds over time. The median filter reduces spikes. Hourly blend combines the forecast and the last hour’s mean speed. Error correction uses past forecast errors. Junction blend combines the forecast with that junction’s typical speed from training. The analyst never changes the traffic lights.</p>
+        <p>The previous analyst can only pass through or smooth a reading. The fixed strategy applies one choice to every forecast. These comparisons measure the whole upgrade, including additional training data and the new strategies.</p>
+      </details>
+    </section>
+  </div>
+  <footer><a href="./Supervisor" target="_self">Detailed analytics ↗</a><a href="./Sensor_data" target="_self">Sensor data ↗</a></footer>
+</div>

@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dashboard = ["pandas>=2.0", "streamlit>=1.35"]
+dashboard = ["pandas>=2.0", "streamlit>=1.67"]
 test = ["pytest>=8.0"]
 learning = ["torch>=2.2", "traci>=1.28"]
 

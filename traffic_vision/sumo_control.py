@@ -19,7 +19,7 @@ def traci_module():
     return traci
 
 
-def build_junction(output):
+def build_junction(output, periods=2):
     output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=True)
     nodes, edges, links, routes = (
@@ -56,9 +56,9 @@ def build_junction(output):
             routes, "route", id=direction, edges=direction + "in " + opposite + "out"
         )
     # Demand reverses halfway through each 30-minute episode.
-    for phase in range(2):
+    for phase in range(periods):
         for direction in "NSEW":
-            demand = 650 if ((direction in "NS") == (phase == 0)) else 300
+            demand = 650 if ((direction in "NS") == (phase % 2 == 0)) else 300
             ET.SubElement(
                 routes,
                 "flow",
@@ -95,13 +95,14 @@ def build_junction(output):
 
 
 class Junction:
-    def __init__(self, output, gui=False):
-        self.output = build_junction(output)
+    def __init__(self, output, gui=False, periods=2):
+        self.duration = periods * 900
+        self.output = build_junction(output, periods)
         self.traci = traci_module()
         self.gui = gui
         self.connection = None
 
-    def reset(self, seed, recording=None):
+    def reset(self, seed, recording=None, *, passive=False):
         args = [
             "-n",
             str(self.output / "junction.net.xml"),
@@ -139,6 +140,8 @@ class Junction:
             self.connection.gui.setBoundary(view, x - 145, y - 145, x + 145, y + 145)
         self.arrived = 0
         self.queue_seconds = 0
+        if passive:
+            return self.observe()
         controlled = self.connection.trafficlight.getControlledLinks("center")
         self.states = [
             "".join(
@@ -156,10 +159,10 @@ class Junction:
         values += [c.edge.getLastStepVehicleNumber(d + "in") / 50 for d in "NSEW"]
         return np.array(values + [float(self.phase)], dtype=np.float32)
 
-    def step(self, action):
+    def step(self, action, on_second=None):
         c = self.connection
         total = 0
-        for second in range(min(14, 1800 - int(c.simulation.getTime()))):
+        for second in range(min(14, self.duration - int(c.simulation.getTime()))):
             if action != self.phase and second == 0:
                 c.trafficlight.setRedYellowGreenState(
                     "center", self.states[self.phase].replace("G", "y")
@@ -171,13 +174,15 @@ class Junction:
             if second == 4:
                 c.trafficlight.setRedYellowGreenState("center", self.states[action])
             c.simulationStep()
+            if on_second is not None:
+                on_second(c)
             queue = sum(c.edge.getLastStepHaltingNumber(d + "in") for d in "NSEW")
             queue += len(c.simulation.getPendingVehicles())
             total += queue
             self.arrived += c.simulation.getArrivedNumber()
         self.phase = action
         self.queue_seconds += total
-        return self.observe(), -total / 140, c.simulation.getTime() >= 1800
+        return self.observe(), -total / 140, c.simulation.getTime() >= self.duration
 
     def message(self, text):
         self.connection.simulation.writeMessage(text)

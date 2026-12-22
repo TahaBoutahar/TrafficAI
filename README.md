@@ -1,230 +1,93 @@
-# Adaptive Traffic Vision
+# TrafficAI
 
-For model training, the native SUMO demonstration and the recorded comparison,
-see [Training and presentation guide](TRAINING.md).
+TrafficAI is a traffic simulation and forecasting dashboard for **Bologna, Cologne and Ingolstadt**. Explore 30 minutes of simulated traffic, inspect individual junctions and compare speed forecasts with and without a reinforcement learning analyst.
 
-## Sensor forecasting core
+The dashboard plays recorded Eclipse SUMO simulations with precomputed predictions. Once the dashboard dependencies are installed, the three city replays run offline on a CPU.
 
-### Eclipse SUMO training and presentation lab
+## Quick start
 
-Eclipse SUMO is the project simulator. Install SUMO so `sumo`, `netconvert`,
-and optionally `sumo-gui` are on `PATH`. The local Streamlit app contains a
-**SUMO traffic lab** page with controls for normal demand, rush demand, and
-timing. It runs a two-lane to one-lane road scenario and shows five-minute
-edge speed, flow, and occupancy as the simulated clock advances.
+Use Python 3.10 or newer. Open a terminal in the project folder containing `forecast_dashboard.py`. If you downloaded a ZIP, extract it first.
 
-```bash
-streamlit run forecast_dashboard.py
-python -m scripts.run_sumo_demo
-sumo-gui -c outputs/sumo_demo/demo.sumocfg
-```
+Create and activate a virtual environment using the commands for your system.
 
-The 12-hour default run exports `outputs/sumo_demo/sensor_speeds.csv` for
-forecast training and `outputs/sumo_demo/edge_measures.csv` for presentation
-charts. `outputs/sumo_demo/scenario.json` records the run settings. The SUMO
-page can fit and evaluate the existing forecaster on its generated speeds;
-the same CSV can be selected in the main forecast dashboard. The dashboard
-uses the recorded SUMO output; `sumo-gui` replays the exact route and network.
-SUMO measures are synthetic and are reported separately from held-out
-METR-LA results. The current forecaster uses speed history; the flow and
-occupancy exports are available for a later multi-input model.
-
-The SUMO network is an illustrative road, not a calibrated map of Los Angeles.
-It supports scenario testing and presentation, but its scores cannot validate
-real-world forecast accuracy or traffic-light policies.
-
-The project now includes a separate METR-LA forecasting path for the required
-15, 30, and 60 minute traffic-speed horizons. The CCTV tools described below
-remain an extension; their approximate vehicle speeds are not substituted for
-the historical sensor dataset.
-
-Download `METR-LA.csv` from the [Zenodo traffic-speed distribution](https://zenodo.org/records/5146275/files/METR-LA.csv)
-to `datasets/raw/METR-LA.csv`. The raw file is ignored by Git. The original
-[DCRNN repository](https://github.com/liyaguang/DCRNN) describes the 207-sensor,
-five-minute METR-LA dataset. The source distribution's reuse terms should be
-verified before redistributing its data.
-
-Run a reproducible evaluation:
+**macOS or Linux**
 
 ```bash
-python scripts/evaluate_forecast.py --sensor 773869
-python scripts/evaluate_network.py --sensors 10
-streamlit run forecast_dashboard.py
-```
-
-The evaluator uses chronological 70/10/20 percent train/validation/test
-periods, a persistence baseline, and a ridge regression on past readings and
-calendar features. It reports test MAE and RMSE at each horizon. Zeros and
-missing sensor values are causally filled from previous readings; model
-normalization uses the training period only. Congestion is a sustained
-low-speed episode. Its prediction threshold is selected on validation data,
-then episode precision, recall, and F1 are measured on the held-out test period.
-The dashboard also forecasts all three horizons from the final available
-reading; METR-LA ends in 2012, so this is a historical demonstration rather
-than a live forecast. The source speed unit is mph. Exported predictions and evaluation metadata go
-to `outputs/forecast/`.
-The network evaluation compares the first ten sensors individually on the same
-split. Sixty-minute errors are also separated into weekday peak, other weekday,
-and weekend periods. Five high-error test windows are listed as atypical
-examples, without attributing a cause. Holiday-specific analysis requires
-external holiday labels and is explicitly unavailable in this dataset alone.
-
-The documentary search indexes ten short, source-linked notes in
-`corpus/traffic_sources.json`. It returns linked source passages or abstains
-when support is weak or a question asks for a jam cause or accident prediction.
-Run `python scripts/evaluate_rag.py` for 20 fixed retrieval/abstention questions.
-This is a transparent retrieval baseline; citation correctness still needs
-manual review, and a generative RAG model is not trained.
-
-A hardware-independent traffic video analytics pipeline. It detects and tracks
-vehicles, estimates road-plane speed, classifies vehicle state, counts line
-crossings, flags reviewable traffic violations, and exports inspectable results.
-
-## Hardware adaptation
-
-No specific camera, GPU, or computer is required. At startup the application:
-
-- uses NVIDIA CUDA when available;
-- uses Apple Metal (MPS) on supported Macs;
-- otherwise runs on the CPU with a smaller input and frame stride;
-- allows every automatic choice to be overridden in `config/default.yaml`.
-
-The built-in profiles are:
-
-| Profile | Default model | Input | Frame stride | Intended use |
-|---|---:|---:|---:|---|
-| `low` | YOLOv8n | 480 | 2 | CPU / low-power edge device |
-| `balanced` | YOLOv8n | 640 | 1 | accelerated laptop or GPU |
-| `quality` | YOLOv8s | 960 | 1 | stronger GPU / offline analysis |
-
-These are policies, not hardware requirements. A deployment can override the
-model, image size, device, and stride independently.
-
-## Setup
-
-Python 3.10 or newer is supported.
-
-```bash
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
-pip install -e .
 ```
 
-Inspect what the current computer will use:
+**Windows PowerShell**
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+**Launch the city dashboard on either platform**
 
 ```bash
-python main.py --inspect-hardware
+python -m pip install "streamlit>=1.67"
+python -m streamlit run forecast_dashboard.py
 ```
 
-Analyze a video:
+Open the local URL printed in the terminal, usually [localhost:8501](http://localhost:8501). Keep the terminal open while using the app. Press **Ctrl+C** to stop it.
+
+## Try a replay
+
+1. Select **Bologna**, **Cologne** or **Ingolstadt**. Click a junction ring to see its measured speed and forecasts for 15, 30 and 60 minutes ahead.
+2. Choose **Show red-light crossing** to jump to a flagged vehicle. Open **Ticket review** to inspect the evidence and record a decision locally.
+3. Open **Forecast accuracy** to compare the same predictions across six held-out simulation runs per city. **Run results** summarizes the selected 30-minute replay.
+
+A red ring marks a possible blockage. The city replays have no verified blockage labels, so the warning alone cannot establish that a road was closed. Violation flags require human review. TrafficAI never issues fines.
+
+## How it works
+
+| Component | Technology | Purpose |
+| --- | --- | --- |
+| Traffic simulation | Eclipse SUMO, TraCI | Generate repeatable traffic scenarios and collect vehicle, road and signal measurements. |
+| Violation detection | Two PyTorch classifiers | Score speeding and red-light crossings independently so a vehicle can trigger both checks. |
+| Speed forecasting | Long short-term memory network (LSTM) | Use twelve five-minute speed readings to learn how traffic changes over an hour. |
+| Forecast adjustment | Offline double Q-learning | Choose among seven strategies for each forecast horizon using queues, nearby speeds, signal state and past errors. SUMO retains control of traffic lights. |
+| Blockage warnings | Two-output neural classifier | Use two minutes of road measurements to flag possible blockages now and 30 seconds ahead. |
+| Dashboard and review | Streamlit, JavaScript, Canvas, SQLite | Animate recordings in the browser and save review decisions locally. |
+
+## Forecast results
+
+Mean absolute error measures how far a prediction is from the observed speed, regardless of direction. **Lower is better.** The table compares the same deep learning (DL) predictor alone, with a fixed adjustment, and with the upgraded deep reinforcement learning (DRL) analyst.
+
+| City | DL alone (km/h) | Fixed blend (km/h) | DL + DRL (km/h) | Error reduction vs DL alone |
+| --- | ---: | ---: | ---: | ---: |
+| Bologna | 2.869 | 2.686 | 2.638 | 8.06% |
+| Cologne | 2.884 | 2.801 | 2.744 | 4.86% |
+| Ingolstadt | 2.611 | 2.476 | 2.459 | 5.80% |
+
+The analyst reduced average error in all six test runs for each city. The fixed blend combines the DL forecast with a junction’s typical speed and accounts for much of the improvement. The test runs vary traffic demand and driver behavior on familiar road networks. These results measure simulation performance and do not establish accuracy on real streets.
+
+The [saved results](traffic_vision/web/context_results.json) contain the underlying values. The [evaluation method](TRAINING.md#context-aware-drl-on-the-main-dashboard) describes the data splits, strategy choices and equal weighting of runs and horizons.
+
+## Development and training
+
+For the research pages, model training and tests, activate the environment above and install the project dependencies.
 
 ```bash
-python main.py vision/Clips/example.mp4
-python main.py video.mp4 --profile quality --output my_results
+python -m pip install -e ".[dashboard,learning,test]"
+python -m pytest -q
 ```
 
-Analyze a local or network camera:
+To generate new simulations, install [Eclipse SUMO](https://sumo.dlr.de/docs/Installing/index.html) and put `sumo` and `netconvert` on your PATH. The optional graphical view also uses `sumo-gui`.
 
 ```bash
-python main.py 0 --duration 60
-python main.py 'rtsp://user:password@camera-address/stream' --duration 300
+sumo --version
+python -m scripts.run_sumo_demo
 ```
 
-The output directory contains:
+This command generates a separate road experiment under `outputs/sumo_demo/`. Rebuilding the city recordings requires additional scenario inputs and training artifacts. Local experiment outputs and raw datasets are excluded from Git.
 
-- `*_annotated.mp4`: boxes, state, speed, trails, ROI, and counting lines;
-- `*_vehicles.csv`: one lifecycle summary per tracking ID;
-- `*_detections.csv`: auditable frame-level detections;
-- `*_crossings.csv`: line-crossing events and direction;
-- `*_tickets.csv`: speeding, illegal-parking, and wrong-way candidates;
-- `*_ticket_evidence/`: one evidence frame per candidate;
-- `*_paths.png`: accumulated trajectories;
-- `*_report.json`: run, hardware, and aggregate statistics.
+- [Training and evaluation](TRAINING.md) covers the supervisor, SUMO lab and model experiments.
+- [City scenario setup](TRAINING.md#city-map-gallery) describes the network inputs and replay generation.
+- [Sensor and video guide](docs/sensors-and-video.md) covers METR-LA evaluation, hardware selection and camera calibration. The optional video dashboard uses `dashboard.py`.
 
-## Calibration
+## Scenario credits
 
-Speed is only defensible after calibrating the camera. Put at least four visible
-road points in `calibration.image_points` and their matching ground-plane
-coordinates in metres in `calibration.world_points`. The application computes a
-perspective transform and measures motion on that metric plane.
-
-If those points are absent, `pixels_per_meter` is used as a rough fallback and
-the report explicitly sets `metric_calibration` to `false`.
-
-Use the bottom centre of a vehicle's bounding box as the road-contact point.
-Calibration must be repeated when a camera is moved, but it is independent of
-the camera brand and the computer running the model.
-
-## Regions and counting
-
-Edit `config/default.yaml` to add an optional road polygon and counting lines:
-
-```yaml
-analytics:
-  roi: [[100, 700], [1100, 700], [800, 300], [300, 300]]
-  counting_lines:
-    - name: entrance
-      points: [[150, 600], [1000, 600]]
-```
-
-## Dashboard
-
-```bash
-pip install -e '.[dashboard]'
-streamlit run dashboard.py
-```
-
-The dashboard supports video upload plus live webcam, USB-camera, RTSP, and HTTP
-streams. It provides a real-time annotated preview, automatic hardware
-selection, processing profiles, result tables, charts, recorded video, and
-report download. Precise calibration and zones remain in YAML so deployments
-are reproducible. Network-camera credentials are used to open the stream but
-are removed from generated reports.
-
-The **Dataset video** source lists held-out MP4 clips from
-`datasets/test_videos`; these are for evaluation only and are not used for
-training. Optional Ollama feedback sends only aggregate measured results to the
-local `http://127.0.0.1:11434/api/chat` endpoint. The LLM explains the results
-but never replaces geometric speed measurement. If Ollama is unavailable, the
-dashboard automatically shows deterministic feedback.
-
-## Traffic ticket candidates
-
-The `tickets` section in `config/default.yaml` supports three camera-independent
-rules: calibrated speeding, dwell inside a no-parking polygon, and crossing a
-configured line in the forbidden direction. Results are always marked
-`review_required`; the application does not issue legal fines automatically.
-
-Calibrated speeding candidates require both `speed_limit_kmh` and metric camera
-calibration. Without metric calibration, the optional fallback can only create
-`possible_speeding` records with status `calibration_required`; these are useful
-for tuning and review but cannot support enforcement. Parking zones and line
-direction are defined per camera because their geometry changes when a camera
-moves.
-
-License-plate localization is optional and separate from violation detection.
-For a Moroccan deployment, a relevant starting dataset is the CC BY 4.0
-[Moroccan License Plate dataset](https://universe.roboflow.com/opticoversight-alpr/moroccan-license-plate/dataset/1),
-with 3,740 generated images and YOLOv8 export. Audit its raw images and collect
-samples from the actual camera before training; plate OCR requires an additional
-character-recognition stage.
-
-## Vehicle states
-
-State uses a rolling median speed rather than a track's lifetime maximum:
-
-- `unknown`: insufficient warm-up history;
-- `moving`: current smoothed speed is above the moving threshold;
-- `stopped`: slow or stationary, but not stationary long enough;
-- `parked`: below the parked threshold for the configured dwell time.
-
-## Validation
-
-```bash
-pip install -e '.[test]'
-pytest
-```
-
-For a formal evaluation, annotate a representative short clip and compare
-vehicle counts, class labels, ID switches, and measured speeds against ground
-truth. Model performance and camera calibration are separate sources of error.
+Bologna uses the [DLR Bologna Joined scenario](https://github.com/DLR-TS/sumo-scenarios/tree/main/bologna/joined). Cologne and Ingolstadt use [RESCO networks distributed through SUMO-RL](https://github.com/LucasAlegre/sumo-rl/tree/main/sumo_rl/nets/RESCO). Preserve the original attribution and check the applicable terms before redistributing scenario data, including [Cologne’s CC BY-NC-SA 3.0 terms](https://creativecommons.org/licenses/by-nc-sa/3.0/).

@@ -1,0 +1,121 @@
+[data-testid="stHeader"],[data-testid="stSidebar"],[data-testid="stToolbar"]{display:none!important}
+.stApp{background:#f4f6f8!important;color:#172b38!important}
+.stMainBlockContainer{max-width:1390px!important;padding:0 4% 2rem!important}
+#traffic-home{font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#172b38;--green:#087b66;--grey:#566978}
+#traffic-home *{box-sizing:border-box}
+#traffic-home nav,#traffic-home .links,#traffic-home .brand,#traffic-home .heading,#traffic-home .readout,#traffic-home .controls,#traffic-home .legend,#traffic-home footer,#traffic-home .key{display:flex;align-items:center}
+#traffic-home nav{min-height:75px;gap:5%;border-bottom:1px solid #dce3e7}
+#traffic-home .brand{font-size:23px;font-weight:750;letter-spacing:-1px;gap:9px}
+#traffic-home button,#traffic-home select,#traffic-home a{font:inherit;font-weight:550;color:var(--grey);text-decoration:none;cursor:pointer;white-space:nowrap}
+#traffic-home button{background:none;border:0;padding:8px 12px;border-radius:9px}
+#traffic-home .links{gap:15px;font-size:14px}
+#traffic-home button.active,#traffic-home button:hover,#traffic-home a:hover{color:#046853;background:#dcefe9}
+#traffic-home select{padding:7px;border-radius:9px;background:white;border:1px solid #dae2e7;font-size:14px}
+#traffic-home #unit{margin-left:auto}
+#traffic-home .heading{justify-content:space-between;gap:12px;flex-wrap:wrap;margin:24px 0 20px}
+#traffic-home .title{font-size:clamp(26px,2.4vw,36px);letter-spacing:-1.2px;font-weight:700;line-height:1.25;margin-bottom:5px}
+#traffic-home .badge{border:1px solid #c7d8e7;border-radius:30px;color:#345572;background:#eaf1f8;padding:6px 13px;font-size:13px;font-weight:600}
+#traffic-home .muted,#traffic-home #summary,#traffic-home .help{color:var(--grey)}
+#traffic-home .layout{display:grid;grid-template-columns:1.47fr 1fr;gap:20px}
+#traffic-home section{border:1px solid #dfe5e8;border-radius:20px;overflow:hidden;background:white;box-shadow:0 3px 6px #26384606;min-width:0}
+#traffic-home .mapcard{display:flex;flex-direction:column}
+#traffic-home .scene{position:relative;flex:1;min-height:370px;background:#152a38}
+#traffic-home canvas{position:absolute;inset:0;width:100%;height:100%}
+#traffic-home .maplabel,#traffic-home .legend,#traffic-home .compass{position:absolute;color:white;font-size:13px;font-weight:550;left:15px;background:#0a1a26e8;padding:7px 11px;border:1px solid #ffffff25;border-radius:10px}
+#traffic-home .maplabel{top:15px}
+#traffic-home .compass{left:auto;right:15px;top:15px}
+#traffic-home .legend{bottom:15px;gap:7px}
+#traffic-home .legend i,#traffic-home .dot{display:inline-block;width:9px;height:9px;background:#60e2de;border-radius:50%}
+#traffic-home .dot{margin-right:8px}
+#traffic-home .legend i+i{background:#ffb352;margin-left:8px}
+#traffic-home .controls{gap:12px;padding:14px 20px;font-size:13px;font-variant-numeric:tabular-nums}
+#traffic-home #position{min-width:30px;flex:1;accent-color:var(--green);cursor:pointer}
+#traffic-home #play{background:var(--green);color:white;border-radius:50%;width:36px;height:36px;padding:0;font-weight:700}
+#traffic-home .stats{display:grid;grid-template-columns:repeat(3,1fr);padding:15px 0 18px;border-top:1px solid #e5eaed;color:var(--grey);font-size:13px;text-align:center}
+#traffic-home .stats>div+div{border-left:1px solid #e5eaed}
+#traffic-home .stats strong{display:block;font-size:21px;letter-spacing:-.5px;color:#172b38}
+#traffic-home .forecast,#traffic-home .report{padding:22px 24px}
+#traffic-home .subtitle{font-size:20px;letter-spacing:-.5px;font-weight:680;margin-bottom:3px}
+#traffic-home .muted{font-size:14px}
+#traffic-home #directions{display:flex;padding:4px;background:#f0f3f6;border-radius:11px;margin:16px 0}
+#traffic-home #directions button{flex:1;font-size:14px;padding:7px}
+#traffic-home #directions .active{background:white;box-shadow:0 1px 4px #152a3820}
+#traffic-home .readout{gap:14px;flex-wrap:wrap}
+#traffic-home #current{font-size:32px;letter-spacing:-1px;line-height:1.2}
+#traffic-home #delta{font-size:13px;font-weight:600;color:#596c7c}
+#traffic-home #graph svg{display:block;width:100%;height:134px;margin-top:10px}
+#traffic-home .key{justify-content:center;gap:20px;font-size:12px;color:#516676;margin:2px 0 12px}
+#traffic-home .key span:before{content:"";width:22px;display:inline-block;border-bottom:3px solid #087b66;vertical-align:middle;margin-right:6px}
+#traffic-home .key span+span:before{border-bottom:3px dashed #5868ce}
+#traffic-home #future strong{font-size:17px;color:#4759b8}
+#traffic-home .note{border-radius:12px;padding:13px 15px;background:#e9f6f2;color:#185949;font-size:14px}
+#traffic-home .help,#traffic-home footer{margin-top:16px;font-size:13px}
+#traffic-home footer{gap:20px;flex-wrap:wrap}
+#traffic-home table{width:100%;margin:20px 0;border-collapse:collapse;font-size:15px}
+#traffic-home td,#traffic-home th{text-align:right;padding:14px 8px;border-bottom:1px solid #dce5e9}
+#traffic-home td:first-child,#traffic-home th:first-child{text-align:left}
+#traffic-home details{margin-top:24px}
+#traffic-home summary{font-weight:600;cursor:pointer}
+.st-key-simulation{background:white;padding:16px 20px;border-radius:16px;border:1px solid #dfe5e8}
+.st-key-simulation button[kind=primary]{background:#087b66;border-color:#087b66}
+.stApp:has(#quality:not([hidden])) .st-key-simulation{display:none}
+@media(max-width:930px){#traffic-home .layout{grid-template-columns:1fr}#traffic-home nav{flex-wrap:wrap;padding:12px 0;gap:10px}#traffic-home .links{order:3;width:100%;gap:6px;overflow:auto;font-size:13px}#traffic-home .scene{min-height:340px}#traffic-home .forecast{padding:16px}#traffic-home .controls{gap:7px;padding:12px}#traffic-home .report{overflow:auto}#traffic-home .links button{padding:8px 5px}#traffic-home .stats{font-size:12px}}
+#traffic-home #incidentbar{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;align-items:center;margin-bottom:14px;background:#fff6e6;color:#814800;border:1px solid #efddbe;border-radius:12px;padding:8px 15px;font-weight:550}
+#traffic-home #incidentbar select{max-width:100%}
+#traffic-home #checks .report{overflow:auto}
+#traffic-home #stats{margin-top:15px}
+#traffic-home #cases{max-height:280px;overflow:auto;margin:8px 0 20px}
+#traffic-home #cases button{background:#e8f4f1;color:#036652}
+#traffic-home #cases table{margin:0}
+#traffic-home #tests{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin:22px 0}
+#traffic-home #tests div{background:#f4f7f9;border-radius:12px;padding:18px}
+#traffic-home #tests b{display:block;margin-bottom:6px}
+#traffic-home #settings{font-size:14px;color:#566978}
+#traffic-home #camera{margin-top:8px;max-width:900px}
+#traffic-home #jump{background:white}
+.stMainBlockContainer [data-testid="stExpander"]{margin-top:12px;background:white;color:#172b38;border-radius:12px}
+.stMainBlockContainer [data-testid="stForm"] button{background:#087b66;border-color:#087b66;color:white}
+#traffic-home #location{font-size:19px;color:#172b38;font-weight:680;width:100%;margin-bottom:6px}
+#traffic-home #warning{font-size:13px;background:#f0f4f8;border-radius:8px;padding:9px;margin:10px 0}
+#traffic-home #warning.alert{background:#ffeaec;color:#96223a}
+#traffic-home canvas{cursor:pointer}
+#traffic-home #checks,#traffic-home #quality{scroll-margin-top:20px}
+#traffic-home .scene{min-height:470px}
+@media(max-width:640px){#traffic-home .scene{min-height:380px}#traffic-home .legend{bottom:7px}#traffic-home .maplabel{top:7px}}
+#traffic-home #violationstrip{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid #dee7e8;padding:10px 15px;border-radius:12px;margin-bottom:12px;font-size:14px}
+#traffic-home #watchRed{margin-left:auto;background:#ffebee;color:#95233c}
+#traffic-home #caseFilter{margin:14px 0}
+#traffic-home #mlperformance{margin:12px 0}
+#traffic-home #violation-title{scroll-margin-top:20px}
+#traffic-home #forecastStats{margin-top:18px;background:#f5f8fa;border:1px solid #e2e9ed;border-radius:12px}
+#traffic-home #quality .gain{color:#086b57}
+#traffic-home #quality .loss{color:#ac401e}
+#traffic-home #quality details{padding:14px 0;border-bottom:1px solid #e1e8ee}
+#traffic-home #quality summary{font-weight:600;cursor:pointer}
+#traffic-home #quality .heading{flex-wrap:wrap;gap:10px}
+#traffic-home #comparison,#traffic-home #pairedRuns,#traffic-home #learning{overflow-x:auto;font-variant-numeric:tabular-nums}
+.st-key-networks button{background:white!important;border:1px solid #cad8e1!important;color:#244151!important;border-radius:10px!important}
+.st-key-networks button[kind=primary]{background:#0b7565!important;color:white!important;border-color:#0b7565!important}
+#traffic-home .compass:has(button){display:flex;padding:3px;gap:2px}
+#traffic-home .compass button{font:600 13px system-ui;background:#203e52;color:white;border:0;padding:5px 9px;border-radius:6px;cursor:pointer}
+#traffic-home .compass button:hover{background:#37617a}
+#traffic-home .legend,#traffic-home .maplabel{pointer-events:none}
+
+#traffic-home #cityTests{margin-top:20px;overflow:auto}
+#traffic-home #citySummary .gain{color:#086b57}
+#traffic-home #citySummary .loss{color:#ac401e}
+#traffic-home #quality .report{overflow:auto}
+#traffic-home .pager{display:flex;align-items:center;gap:10px;font-size:14px;margin-top:12px}
+#traffic-home .pager button:disabled{opacity:.45;cursor:default}
+
+#traffic-home #extended{border-top:1px solid #dce3e7;scroll-margin-top:12px}
+#traffic-home #extended .gain{color:#086b57}
+#traffic-home #extended .loss{color:#ac401e}
+#traffic-home #extended summary{cursor:pointer;font-weight:600;padding-top:14px}
+
+#traffic-home #gainSummary{white-space:normal;background:#eef1ff;color:#394799;font-size:14px;text-align:left;width:100%;margin-top:10px;padding:12px}
+#traffic-home #gainSummary:hover{background:#e0e6ff}
+#traffic-home #future small{display:block;margin-top:3px}
+#traffic-home #cityTests{scroll-margin-top:14px}
+
+#traffic-home #cityTests summary{cursor:pointer;font-weight:600;padding:14px 0}

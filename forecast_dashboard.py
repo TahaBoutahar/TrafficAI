@@ -1,114 +1,91 @@
-"""Local dashboard for the sensor forecasting core."""
+"""Everyday TrafficAI home. The research tools remain in pages/."""
 
-from __future__ import annotations
-
+import base64
+import json
+from traffic_vision.violations import PRESETS, run_path, reviews
 from pathlib import Path
-
-import pandas as pd
 import streamlit as st
 
-from traffic_vision.forecasting import evaluate_sensor, load_speeds, predict_latest, quality_report
-from traffic_vision.rag import DocumentSearch
+ROOT = Path(__file__).resolve().parent
+WEB = ROOT / "traffic_vision/web"
+st.set_page_config(
+    page_title="TrafficAI · Road conditions",
+    page_icon="🚦",
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
 
 
-ROOT = Path(__file__).parent
-DEFAULT_DATA = ROOT / "datasets" / "raw" / "METR-LA.csv"
-st.set_page_config(page_title="Traffic Forecast", page_icon="🚦", layout="wide")
-st.title("Traffic speed forecast")
-st.caption("METR-LA sensor readings · chronological evaluation · speeds in mph")
-
-path = st.text_input("Sensor data CSV or HDF5", str(DEFAULT_DATA))
-if not Path(path).is_file():
-    st.info("Place METR-LA.csv in datasets/raw/ or select another sensor data file.")
-    st.stop()
-
-
-@st.cache_data(show_spinner="Reading sensor data…")
-def read_data(filename: str, modified: float) -> pd.DataFrame:
-    return load_speeds(filename)
-
-
-try:
-    data = read_data(path, Path(path).stat().st_mtime)
-except (ValueError, OSError, ImportError) as error:
-    st.error(f"Could not read sensor data: {error}")
-    st.stop()
-
-with st.sidebar:
-    st.page_link("pages/1_SUMO_Lab.py", label="SUMO traffic lab", icon="🚦")
-    st.header("Forecast setup")
-    sensor = st.selectbox("Sensor", list(data.columns))
-    threshold = st.number_input("Congestion threshold (mph)", 5.0, 70.0, 35.0, 1.0)
-    duration = st.number_input("Minimum congestion duration (minutes)", 5, 120, 15, 5)
-    run = st.button("Evaluate sensor", type="primary", width="stretch")
-
-quality = quality_report(data)
-st.subheader("Data quality")
-c1, c2, c3 = st.columns(3)
-c1.metric("Sensors", len(data.columns))
-c2.metric("Five-minute readings", len(data))
-c3.metric("Missing or zero readings", f"{quality['missing_pct'].mean():.1f}% avg")
-st.caption(f"Period: {data.index.min()} to {data.index.max()}. Zero readings are treated as missing sensor values.")
-with st.expander("Sensor quality table"):
-    st.dataframe(quality, width="stretch")
-if quality.loc[sensor, "possibly_frozen"]:
-    st.warning("This sensor has only one distinct nonzero speed; its readings may be frozen.")
-series = data[sensor].where(data[sensor].gt(0))
-recent, daily, weekly = st.tabs(["Recent readings", "Daily profile", "Weekly profile"])
-with recent:
-    st.line_chart(series.tail(7 * 24 * 12), height=280)
-with daily:
-    daily_profile = series.groupby([data.index.hour, data.index.minute]).mean()
-    daily_profile.index = [f"{hour:02d}:{minute:02d}" for hour, minute in daily_profile.index]
-    st.line_chart(daily_profile, height=280)
-with weekly:
-    weekly_profile = series.groupby(data.index.day_of_week).mean()
-    weekly_profile.index = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-    st.bar_chart(weekly_profile, height=280)
-
-if run:
-    try:
-        st.session_state["forecast_result"] = evaluate_sensor(
-            data, sensor, threshold_mph=float(threshold), min_duration_minutes=int(duration)
+def home():
+    st.html((WEB / "style.css").resolve())
+    resco = "https://github.com/LucasAlegre/sumo-rl/tree/main/sumo_rl/nets/RESCO/"
+    cities = {
+        "bologna": (
+            "Bologna, Italy",
+            "https://github.com/DLR-TS/sumo-scenarios/tree/main/bologna/joined",
+        ),
+        "cologne": ("Cologne, Germany", resco + "cologne8"),
+        "ingolstadt": ("Ingolstadt, Germany", resco + "ingolstadt21"),
+    }
+    key = st.query_params.get("run", st.query_params.get("map", "bologna"))
+    if key not in cities:
+        key = "bologna"
+    with st.container(key="networks"):
+        for col, name in zip(st.columns(len(cities)), cities):
+            if col.button(
+                cities[name][0].split(",")[0],
+                width="stretch",
+                type="primary" if name == key else "secondary",
+            ):
+                st.query_params.from_dict({"run": name})
+                st.rerun()
+    source = run_path(key).read_bytes()
+    focus = st.query_params.get("case", "")
+    junction = st.components.v2.component(
+        "trafficai_junction",
+        html=(WEB / "home.html").read_text(),
+        js=(WEB / "app.js").read_text(),
+        isolate_styles=False,
+    )
+    scores = json.loads((WEB / "context_results.json").read_text())
+    overlays = {city: row.pop("replay") for city, row in scores.items()}
+    junction(
+        data=dict(
+            compressed=base64.b64encode(source).decode("ascii"),
+            runKey=key,
+            contextScores=scores,
+            contextReplay=overlays[key],
+            showUpgrade=st.query_params.get("view") == "upgrade",
+            summary=json.loads((WEB / "city_scores.json").read_text()),
+            extension=json.loads((WEB / "analyst_extension.json").read_text()),
+            showExtended=st.query_params.get("view") == "training",
+            showViolations=st.query_params.get("view") == "violations",
+            decisions=reviews(source),
+            focus=int(focus) if focus.isdecimal() and len(focus) < 8 else -1,
+            showForecast=st.query_params.get("view") == "forecast",
+            scenario=PRESETS.get(key, "Custom"),
+        ),
+        key="road_view_" + key,
+    )
+    if key in cities:
+        st.caption(
+            f"SUMO scenario · [{cities[key][0]}]({cities[key][1]}) · Simulated traffic with repeated demand schedules."
         )
-    except (ValueError, KeyError, ArithmeticError) as error:
-        st.error(f"Evaluation failed: {error}")
-        st.stop()
 
-result = st.session_state.get("forecast_result")
-if result is not None:
-    st.subheader(f"Evaluation · sensor {result.sensor}")
-    latest = predict_latest(data, result)
-    st.caption(f"Forecasts from the last available reading ({data.index[-1]}), not live traffic.")
-    f1, f2, f3 = st.columns(3)
-    for column, horizon in zip((f1, f2, f3), ("15min", "30min", "60min")):
-        column.metric(f"+{horizon} speed", f"{latest[horizon]:.1f} mph")
-    st.caption(f"Train ends {result.split['train_end']}; validation ends {result.split['validation_end']}. "
-               "The last chronological portion is held out for testing.")
-    st.dataframe(result.metrics, width="stretch", hide_index=True)
-    e1, e2, e3 = st.columns(3)
-    e1.metric("Observed episodes", result.episodes["observed_episodes"])
-    e2.metric("Predicted episodes", result.episodes["predicted_episodes"])
-    e3.metric("Episode F1", f"{result.episodes['f1']:.3f}")
-    st.caption(f"Predicted-episode threshold {result.episodes['prediction_threshold_mph']:.1f} mph "
-               "selected on validation data; episode F1 measured only on held-out test data.")
-    horizon = st.selectbox("Forecast horizon", ["15min", "30min", "60min"])
-    view = result.predictions[[f"actual_{horizon}", f"baseline_{horizon}",
-                               f"model_{horizon}"]].loc[result.split["test_start"]:].head(7 * 24 * 12)
-    st.line_chart(view, height=340)
-    with st.expander("Where the 60-minute model struggles"):
-        period_rows = [{"period": name, **scores} for name, scores in result.diagnostics["periods"].items()]
-        st.dataframe(pd.DataFrame(period_rows), width="stretch", hide_index=True)
-        st.caption("Five high-error one-hour windows on the held-out test period; these are not labeled incidents.")
-        st.dataframe(pd.DataFrame(result.diagnostics["five_high_error_windows"]), width="stretch", hide_index=True)
-        st.caption(result.diagnostics["holiday_analysis"])
-    st.download_button("Download forecast CSV", result.predictions.to_csv().encode(),
-                       f"forecast_{result.sensor}.csv", "text/csv")
 
-st.subheader("Traffic measurement documents")
-question = st.text_input("Ask about speed, flow, occupancy, congestion, or reliability")
-if question:
-    response = DocumentSearch(ROOT / "corpus" / "traffic_sources.json").answer(question)
-    st.markdown(response["answer"])
-    if response["abstained"]:
-        st.caption("No unsupported explanation was generated.")
+home_page = st.Page(home, title="Traffic overview", default=True)
+page = st.navigation(
+    [
+        home_page,
+        st.Page("pages/1_SUMO_Lab.py", title="SUMO lab", url_path="SUMO_Lab"),
+        st.Page("pages/2_Supervisor.py", title="Supervisor", url_path="Supervisor"),
+        st.Page(
+            "pages/3_Sensor_data.py", title="Sensor analysis", url_path="Sensor_data"
+        ),
+        st.Page("pages/4_Reviews.py", title="Ticket review", url_path="Reviews"),
+    ],
+    position="hidden",
+)
+if page.url_path and page.url_path != "Reviews":
+    st.page_link(home_page, label="← Traffic overview")
+page.run()

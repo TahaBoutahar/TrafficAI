@@ -26,13 +26,13 @@ st.info(
 
 st.subheader("Deep learning inside SUMO")
 st.write(
-    "LSTM learns speed forecasts on the generated road data. DQN learns green-light "
-    "choices at a separate four-way junction. SUMO's message window shows training metrics."
+    "LSTM learns speed forecasts on the generated road data. DQN learns when to smooth speed readings "
+    "before forecasting. Train the analyst offline after the LSTM."
 )
 episodes = st.number_input(
     "DQN training episodes", min_value=1, max_value=500, value=20
 )
-show_gui = st.checkbox("Show actual training in SUMO", value=True)
+show_gui = st.checkbox("Show LSTM training in SUMO", value=True)
 job = st.session_state.get("learning_job")
 running = job is not None and job.poll() is None
 dl_button, drl_button = st.columns(2)
@@ -41,16 +41,23 @@ ready = source.exists() and len(pd.read_csv(source)) >= 130
 if not ready:
     st.caption("Run an 11-hour or longer road scenario below to enable the LSTM.")
 dl = dl_button.button("Train LSTM in SUMO", disabled=running or not ready)
-drl = drl_button.button("Train DQN in SUMO", disabled=running)
+drl = drl_button.button(
+    "Train DRL analyst",
+    disabled=running or not any(Path("outputs/dl").glob("*/lstm.pt")),
+)
 if dl or drl:
     root = Path(__file__).resolve().parents[1]
     log_path = root / "outputs" / f"learning_{uuid4().hex}.log"
     st.session_state["learning_log"] = log_path
     log_path.parent.mkdir(exist_ok=True)
-    command = [sys.executable, "-m", "scripts.train_dl" if dl else "scripts.train_drl"]
+    command = [
+        sys.executable,
+        "-m",
+        "scripts.train_dl" if dl else "scripts.train_analyst",
+    ]
     if drl:
         command += ["--episodes", str(episodes)]
-    if show_gui:
+    if show_gui and dl:
         command += ["--gui"]
     with log_path.open("w") as log:
         st.session_state["learning_job"] = subprocess.Popen(
@@ -59,7 +66,7 @@ if dl or drl:
     st.rerun()
 if job is not None:
     st.caption(
-        "Training is running in SUMO."
+        "Training is running."
         if running
         else f"Training process finished with exit code {job.returncode}."
     )
@@ -74,7 +81,7 @@ if job is not None:
 
 with st.expander("Saved experiments and presentation replay"):
     for folder, file, label in (
-        ("drl", "evaluation.json", "DQN"),
+        ("drl", "evaluation.json", "Archived signal controller"),
         ("dl", "metrics.csv", "LSTM"),
     ):
         runs = sorted(Path("outputs", folder).glob("*/" + file), reverse=True)
