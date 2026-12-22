@@ -2,6 +2,8 @@
 
 By **Mohamed Taha Boutahar** and **Salma Riad**
 
+**Under active development.** We plan to keep updating the models, dashboard and evaluation results. See [what’s getting fixed soon](#whats-getting-fixed-soon).
+
 TrafficAI is a traffic simulation and forecasting dashboard for **Bologna, Cologne and Ingolstadt**. Explore 30 minutes of simulated traffic, inspect individual junctions and compare speed forecasts with and without a reinforcement learning analyst.
 
 The dashboard plays recorded Eclipse SUMO simulations with precomputed predictions. Once the dashboard dependencies are installed, the three city replays run offline on a CPU.
@@ -67,6 +69,17 @@ Mean absolute error measures how far a prediction is from the observed speed, re
 The analyst reduced average error in all six test runs for each city. The fixed blend combines the DL forecast with a junction’s typical speed and accounts for much of the improvement. The test runs vary traffic demand and driver behavior on familiar road networks. These results measure simulation performance and do not establish accuracy on real streets.
 
 The [saved results](traffic_vision/web/context_results.json) contain the underlying values. The [evaluation method](TRAINING.md#context-aware-drl-on-the-main-dashboard) describes the data splits, strategy choices and equal weighting of runs and horizons.
+
+## What's getting fixed soon
+
+Fine-tuning is still in progress. We’ll compare each update against the current models on the same test runs and publish both gains and regressions.
+
+| Area | Current issue | Next step |
+| --- | --- | --- |
+| Violation detection (ML) | In Cologne, fine-tuning cut speeding false alarms from 420 to 191, but missed speeding samples rose from 136 to 258. Red-light misses also rose from 8 to 10. | Tune thresholds separately for each city and violation on validation data. Report missed cases alongside precision and recall. |
+| Speed forecasting (DL) | The models use familiar routes and repeated departure schedules. A 30-minute replay alone cannot validate a 60-minute forecast. | Test longer runs with new demand patterns and publish errors by city and forecast horizon. |
+| Forecast adjustment (DRL) | The analyst’s advantage over a fixed blend is small in some cities. In Ingolstadt, the difference is about 0.02 km/h. | Test which inputs and strategies help during sudden congestion and check whether the gains hold on new runs. |
+| Blockage warnings | The three city replays lack verified labels for blocked roads. | Add scenarios with known blockage locations and times, then measure false alarms and missed warnings. |
 
 ## Development and training
 
